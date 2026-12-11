@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Chem Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070a12; --panel:#0e1424; --panel2:#151d33;
+    --line:#26314f; --line2:#2b3a5e;
+    --cyan:#4be0c0; --pink:#ff5fa2; --yellow:#ffd93d;
+    --text:#dbe4ff; --dim:#8d9cc4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:'Press Start 2P', ui-monospace, monospace;
+    font-size:10px; line-height:1.9; overflow:hidden;
+    user-select:none; -webkit-user-select:none;
+    -webkit-font-smoothing:none;
+  }
+  .app{display:flex;flex-direction:column;height:100vh}
+  .hud{
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    padding:9px 14px;background:var(--panel);border-bottom:4px solid var(--line);
+  }
+  .hud h1{font-size:13px;color:var(--cyan);letter-spacing:1px;text-shadow:2px 2px 0 #0a2b26;white-space:nowrap}
+  .hud .sub{font-size:7px;color:var(--dim);line-height:1.8;flex:1;min-width:180px}
+  .book-btn{
+    width:46px;height:46px;flex:none;background:#1a2440;border:3px solid var(--yellow);
+    padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s;
+  }
+  .book-btn:hover{background:var(--yellow)}
+  .book-btn:active{transform:translate(2px,2px)}
+  .book-btn canvas{image-rendering:pixelated;display:block}
+  .hud .btn{
+    font-family:inherit;font-size:8px;background:#2a1630;color:var(--pink);
+    border:3px solid var(--pink);padding:8px 10px;cursor:pointer;letter-spacing:1px;
+  }
+  .hud .btn:hover{background:var(--pink);color:#1a0a14}
+  .hud .btn:active{transform:translate(2px,2px)}
+  .hud .btn.snd{background:#1a1e10;color:var(--yellow);border-color:var(--yellow)}
+  .hud .btn.snd:hover{background:var(--yellow);color:#1a1e10}
+  .hud .btn.snd.off{background:#0e1424;color:#3c4a70;border-color:#3c4a70}
+  .hud .btn.snd.off:hover{background:#3c4a70;color:#0e1424}
+
+  .body{flex:1;display:flex;min-height:0}
+  .shelf{width:262px;flex:none;background:#0b1120;border-right:4px solid var(--line);overflow-y:auto;padding:10px}
+  .shelf::-webkit-scrollbar{width:8px}
+  .shelf::-webkit-scrollbar-track{background:#0b1120}
+  .shelf::-webkit-scrollbar-thumb{background:var(--line2)}
+  .shelf-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:10px}
+  .shelf-tab{
+    font-family:inherit;font-size:6.5px;padding:7px 2px;cursor:pointer;
+    background:#101828;color:var(--dim);border:2px solid var(--line2);letter-spacing:.5px;line-height:1.4;
+  }
+  .shelf-tab:hover{color:var(--text);border-color:#3c517f}
+  .shelf-tab.active{background:#12303a;color:var(--cyan);border-color:var(--cyan)}
+  .shelf-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .shelf-item{
+    background:var(--panel2);border:3px solid var(--line2);padding:6px 3px 5px;
+    display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;
+    touch-action:none;transition:border-color .1s, background .1s, transform .06s;
+  }
+  .shelf-item:hover{border-color:var(--cyan);background:#1d2a4a}
+  .shelf-item:active{transform:translate(1px,1px)}
+  .shelf-item .name{font-size:6px;text-align:center;line-height:1.6;color:var(--dim);word-break:break-word;min-height:20px}
+  .shelf-item:hover .name{color:var(--text)}
+  .shelf-item canvas{image-rendering:pixelated;pointer-events:none}
+
+  .bench{
+    flex:1;position:relative;overflow:hidden;
+    background:
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(255,255,255,.025) 39px 40px),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgba(255,255,255,.025) 39px 40px),
+      radial-gradient(circle at 50% 0%, #16203a 0%, #0a0f1c 70%);
+  }
+  .bench-hint{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-size:8px;color:#3c4a70;text-align:center;line-height:2.2;
+    pointer-events:none;transition:opacity .3s;
+  }
+  .bench-hint.hide{opacity:0}
+
+  .item{position:absolute;cursor:grab;touch-action:none;filter:drop-shadow(4px 4px 0 rgba(0,0,0,.55))}
+  .item:active{cursor:grabbing}
+  .item.dragging{opacity:.3}
+  .item.spawn{animation:pop .18s ease-out}
+  @keyframes pop{from{transform:scale(.65);opacity:.15}to{transform:scale(1);opacity:1}}
+  .item canvas{image-rendering:pixelated;display:block;pointer-events:none}
+  .item .flame-wrap{position:absolute;left:0;top:-24px;pointer-events:none;animation:flicker .28s steps(2,end) infinite;transform-origin:50% 100%}
+  @keyframes flicker{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(.86) translateY(2px)}}
+
+  .item-remove{
+    position:absolute;top:-7px;right:-7px;width:16px;height:16px;padding:0;
+    font-family:inherit;font-size:8px;line-height:1;background:#2a1630;color:var(--pink);
+    border:2px solid var(--pink);cursor:pointer;opacity:.6;z-index:3;
+    transition:opacity .12s, background .12s, transform .1s;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .item:hover .item-remove{opacity:1}
+  .item-remove:hover{background:var(--pink);color:#1a0a14}
+  .item-remove:active{transform:translate(1px,1px)}
+
+  .item-label{
+    position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);
+    font-size:5px;line-height:1;letter-spacing:.5px;color:#bcd3ff;
+    background:rgba(8,12,22,.8);border:1px solid #2b3a5e;padding:2px 3px;
+    white-space:nowrap;pointer-events:none;text-transform:uppercase;text-align:center;
+  }
+  .item-label.lab{color:#7a89b3;background:rgba(8,12,22,.6);border-color:#1c2740}
+  .item-label.hot{color:#ffb060;border-color:#7a3a1a;background:rgba(22,10,4,.8)}
+
+  .drag-ghost{
+    position:fixed !important;opacity:.9;pointer-events:none;z-index:9999;
+    filter:drop-shadow(6px 6px 0 rgba(0,0,0,.6));
+  }
+
+  .log{
+    height:88px;flex:none;background:var(--panel);border-top:4px solid var(--line);
+    padding:8px 16px;overflow-y:auto;font-size:7px;line-height:2.1;
+  }
+  .log::-webkit-scrollbar{width:8px}
+  .log::-webkit-scrollbar-thumb{background:var(--line2)}
+  .log-line{color:var(--dim)}
+  .log-line.ok{color:var(--cyan)}
+  .log-line.bad{color:var(--pink)}
+  .log-line.warn{color:var(--yellow)}
+  .log-line.info{color:#9fb0d8}
+
+  .book-overlay{
+    position:fixed;inset:0;background:rgba(4,6,14,.88);display:none;
+    align-items:center;justify-content:center;z-index:500;padding:18px;
+  }
+  .book-overlay.open{display:flex}
+  .book{
+    width:min(1000px,100%);height:min(700px,100%);background:#0d1322;
+    border:4px solid var(--line2);display:flex;position:relative;
+    box-shadow:0 0 0 4px #060a14, 12px 12px 0 rgba(0,0,0,.55);
+  }
+  .book-spine{width:260px;flex:none;border-right:4px solid var(--line2);overflow-y:auto;padding:14px 12px;background:#0a0f1c}
+  .book-spine::-webkit-scrollbar{width:8px}
+  .book-spine::-webkit-scrollbar-thumb{background:var(--line2)}
+  .book-title{color:var(--yellow);font-size:10px;margin-bottom:14px;letter-spacing:1px}
+  .toc-btn{
+    display:block;width:100%;text-align:left;font-family:inherit;font-size:6.5px;
+    line-height:1.8;padding:9px 8px;margin-bottom:6px;background:#101828;color:var(--dim);
+    border:2px solid var(--line2);cursor:pointer;
+  }
+  .toc-btn:hover{color:var(--text);border-color:#3c517f}
+  .toc-btn.active{background:#12303a;color:var(--cyan);border-color:var(--cyan)}
+  .book-page{flex:1;overflow-y:auto;padding:22px 26px 40px;font-size:8px;line-height:2.1}
+  .book-page::-webkit-scrollbar{width:10px}
+  .book-page::-webkit-scrollbar-thumb{background:var(--line2)}
+  .book-page h2{font-size:12px;color:var(--cyan);margin-bottom:6px;line-height:1.7;text-shadow:2px 2px 0 #0a2b26}
+  .book-page .tag{display:inline-block;font-size:6px;color:var(--yellow);border:2px solid var(--line2);padding:3px 6px;margin-bottom:14px;letter-spacing:1px}
+  .book-page h3{font-size:8px;color:var(--pink);margin:18px 0 8px;letter-spacing:1px;border-bottom:2px dashed var(--line2);padding-bottom:5px}
+  .book-page p{color:#bcc9ec;margin-bottom:8px}
+  .book-page ol,.book-page ul{margin:0 0 8px 18px;color:#bcc9ec}
+  .book-page li{margin-bottom:7px;line-height:2.1}
+  .book-page .obs{display:grid;grid-template-columns:140px 1fr;gap:8px;margin-bottom:7px;padding-bottom:7px;border-bottom:1px solid #18203a}
+  .book-page .obs b{color:var(--cyan);font-weight:normal}
+  .book-page .obs span{color:#bcc9ec}
+  .book-page .note{background:#101828;border-left:4px solid var(--yellow);padding:10px 12px;margin-bottom:10px;color:#bcc9ec}
+  .book-close{
+    position:absolute;top:-16px;right:-16px;width:42px;height:42px;
+    font-family:inherit;font-size:12px;background:#2a1630;color:var(--pink);
+    border:3px solid var(--pink);cursor:pointer;
+  }
+  .book-close:hover{background:var(--pink);color:#1a0a14}
+
+  @media (max-width:900px){
+    .shelf{width:196px}
+    .hud .sub{display:none}
+    .book-spine{width:150px}
+    .book-page{padding:14px}
+    .book-page .obs{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <button class="book-btn" id="bookBtn" title="Open the lab guide"></button>
+    <h1>PIXEL CHEM LAB</h1>
+    <div class="sub">
+      ORGANIC &mdash; oxidise a primary alcohol, then test for the aldehyde<br>
+      INORGANIC &mdash; flame tests, hydroxide tests, carbonate / sulfate / halide tests
+    </div>
+    <button class="btn snd" id="sndBtn">SND &hearts;</button>
+    <button class="btn" id="resetBtn">RESET</button>
+  </header>
+  <div class="body">
+    <aside class="shelf" id="shelf"></aside>
+    <main class="bench" id="bench">
+      <div class="bench-hint" id="hint">
+        CLICK OR DRAG APPARATUS &amp; REAGENTS FROM THE SHELF<br>
+        <span style="color:#2c3757">drag reagents onto glassware &middot; light the burner under a vessel to heat it &middot; hit &times; to remove</span>
+      </div>
+    </main>
+  </div>
+  <footer class="log" id="log"></footer>
+</div>
+
+<div class="book-overlay" id="bookOverlay">
+  <div class="book">
+    <div class="book-spine" id="bookSpine">
+      <div class="book-title">LAB GUIDE</div>
+      <div id="bookToc"></div>
+    </div>
+    <div class="book-page" id="bookPage"></div>
+    <button class="book-close" id="bookClose">X</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   AUDIO
+   ============================================================ */
+const AudioKit = (() => {
+  let ctx = null, noiseBuffer = null, muted = false;
+  function ensure(){
+    if (!ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch(e){ return null; }
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  function getNoise(c){
+    if (!noiseBuffer){
+      const size = c.sampleRate;
+      noiseBuffer = c.createBuffer(1, size, c.sampleRate);
+      const d = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < size; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuffer;
+  }
+  function tone(freq, dur, type, gain, when, slideTo){
+    if (muted) return;
+    const c = ensure(); if (!c) return;
+    const t0 = c.currentTime + (when || 0);
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.06, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.03);
+  }
+  function noise(dur, gain, filterFreq, when){
+    if (muted) return;
+    const c = ensure(); if (!c) return;
+    const t0 = c.currentTime + (when || 0);
+    const src = c.createBufferSource();
+    src.buffer = getNoise(c);
+    const filt = c.createBiquadFilter();
+    filt.type = 'bandpass';
+    filt.frequency.setValueAtTime(filterFreq || 1200, t0);
+    filt.Q.value = 1.1;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.05, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filt).connect(g).connect(c.destination);
+    src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.03);
+  }
+  return {
+    spawn(){ tone(880, .06, 'square', .05); tone(1320, .08, 'square', .035, .04); },
+    pop(){ tone(440, .07, 'triangle', .05, 0, 220); },
+    pour(){ noise(.32, .05, 750); tone(520, .18, 'triangle', .025, .08, 380); },
+    fizz(){ noise(.55, .06, 2400); noise(.4, .03, 3200, .1); },
+    flame(){ noise(.35, .05, 500); tone(110, .3, 'triangle', .04, 0, 160); },
+    success(){ tone(660, .09, 'square', .045); tone(880, .10, 'square', .045, .09); tone(1320, .16, 'square', .045, .20); },
+    fail(){ tone(220, .16, 'sawtooth', .04); tone(160, .22, 'sawtooth', .035, .13); },
+    page(){ noise(.16, .035, 3000); },
+    test(){ tone(990, .07, 'sine', .04); },
+    setMuted(v){ muted = !!v; },
+    isMuted(){ return muted; }
+  };
+})();
+
+/* ============================================================
+   PIXEL ENGINE
+   ============================================================ */
+const PX = 4;
+const PAL = {
+  '.': null, 'o':'#0d1018', 'g':'#7fd0f0', 'G':'#3f8fb0', 'w':'#ffffff',
+  'm':'#c9d2e6', 'M':'#6d7690', 'k':'#2b3348', 'y':'#ffd93d', 'Y':'#ffd93d',
+  'r':'#e05263', 'f':'#ff9b3d', 'F':'#ffe98a', 'b':'#9a6a3b',
+};
+
+const SPRITES = {};
+SPRITES.flask = [
+  "................","......oooo......","......oggo......","......oggo......","......oggo......",
+  ".....oggggo.....","....oggggggo....","...oggggggggo...","..oggggggggggo..","..oggggggggggo..",
+  "..oggggggggggo..","...oggggggggo...","....oggggggo....",".....oooooo.....","................","................",
+];
+SPRITES.condenser = [
+  "................","...oooooooooo...","..owwwwwwwwwwo..","..owGGGGGGGGwo..","..owGGGokoGGwo..",
+  "..owGGGokoGGwo..","..owGGGokoGGwo..","..owGGGokoGGwo..","..owGGGokoGGwo..","..owGGGokoGGwo..",
+  "..owGGGokoGGwo..","..owGGGokoGGwo..","..owGGGokoGGwo..","..owGGGGGGGGwo..","..owwwwwwwwwwo..",
+  "...oooooooooo...","................",
+];
+SPRITES.burner = [
+  "................","................","......ommo......","......ommo......","......ommo......",
+  "......ommo......","......ommo......","......ommo......",".....oommoo.....","....oMMMMMMo....",
+  "...oMMMMMMMMo...","...oMMMMMMMMo...","...oooooooooo...","................","................","................",
+];
+SPRITES.flame = [
+  ".......f........","......fFf.......","......fFf.......",".....ffFFf......",
+  ".....fFFFFf.....",".....fFFFFf.....","......fFFf......","......ffff......",
+];
+SPRITES.thermometer = [
+  "................","......oooo......","......owwo......","......owwo......","......owwo......",
+  "......owwo......","......owwo......","......owwo......","......owwo......","......owwo......",
+  "......owwo......","......owwo......","......owwo......","......owwo......",".....orrrro.....",
+  "....orrrrrro....","....orrrrrro....",".....oooooo.....","................","................",
+];
+SPRITES.tube = [
+  "................",".....oooooo.....",".....oggggo.....",".....oggggo.....",".....oggggo.....",
+  ".....oggggo.....",".....oggggo.....",".....oggggo.....",".....oggggo.....",".....oggggo.....",
+  ".....oggggo.....",".....oggggo.....",".....oggggo.....","......oggo......",".......oo.......","................",
+];
+SPRITES.flameLoop = [
+  "................","....oooooooo....","...og......go...","...og......go...","....oooooooo....",
+  "......ommo......","......ommo......","......ommo......","......ommo......","......ommo......",
+  "......ommo......","......ommo......","......oooo......","................","................","................",
+];
+SPRITES.bottle = [
+  "................","......oooo......",".....okkkko.....",".....oooooo.....",".....oggggo.....",
+  ".....oggggo.....",".....oggggo.....",".....oCCCCo.....",".....oCCCCo.....",".....oCCCCo.....",
+  ".....oCCCCo.....",".....oCCCCo.....",".....oooooo.....","................","................","................",
+];
+SPRITES.granules = [
+  "................","......oooo......",".....okkkko.....",".....oooooo.....",".....oggggo.....",
+  ".....oggggo.....",".....obbbbo.....",".....obkbbo.....",".....obbbko.....",".....okbbbo.....",
+  ".....obbkbo.....",".....obbbbo.....",".....oooooo.....","................","................","................",
+];
+SPRITES.book = [
+  "................","...oooooooooo...","..oYYYYYYYYYYo..",".oYYooooooooYYo.",".oYYoggggggoYYo.",
+  ".oYYogwwwwgoYYo.",".oYYogwkkwgoYYo.",".oYYogwkkwgoYYo.",".oYYogwwwwgoYYo.",".oYYoggggggoYYo.",
+  ".oYYooooooooYYo.","..oYYYYYYYYYYo..","...oooooooooo...","................",
+];
+/* NEW APPARATUS */
+SPRITES.pipette = [
+  "................","......oooo......",".....orrrro.....","....orrrrrro....","....orrrrrro....",
+  ".....orrrro.....","......oooo......","......oggo......","......oggo......","......oggo......",
+  "......oggo......","......oggo......","......oggo......",".......oo.......","................","................",
+];
+SPRITES.waterBath = [
+  "................","..oooooooooooo..","..oggggggggggo..","..ogWWWWWWWWgo..","..ogWWWWWWWWgo..",
+  "..ogWWWWWWWWgo..","..ogWWWWWWWWgo..","..ogWWWWWWWWgo..","..ogWWWWWWWWgo..","..ogWWWWWWWWgo..",
+  "..ogWWWWWWWWgo..","..oggggggggggo..","..oooooooooooo..","................","................","................",
+];
+SPRITES.deliveryTube = [
+  "................","..oooooooo......","..og....go......","..og....go......","..og....go......",
+  "..og....go......","..og....go......","..oooooo........","......og........","......og........",
+  "......og........","......og........","......og........","......oo........","................","................",
+];
+SPRITES.litmus = [
+  "................","................","......oooo......",".....oRRRRo.....",".....oRRRRo.....",
+  ".....oRRRRo.....",".....oRRRRo.....",".....oRRRRo.....",".....oRRRRo.....",".....oRRRRo.....",
+  "......oooo......","................","................","................","................","................",
+];
+
+function newCanvas(w, h){
+  const c = document.createElement('canvas');
+  c.width = w * PX; c.height = h * PX;
+  c.style.width = (w * PX) + 'px'; c.style.height = (h * PX) + 'px';
+  c.style.imageRendering = 'pixelated'; c.style.display = 'block';
+  return c;
+}
+function paint(ctx, rows, override){
+  for (let y = 0; y < rows.length; y++){
+    const row = rows[y];
+    for (let x = 0; x < row.length; x++){
+      const ch = row[x];
+      let col = PAL[ch];
+      if (override && Object.prototype.hasOwnProperty.call(override, ch)) col = override[ch];
+      if (!col) continue;
+      ctx.fillStyle = col;
+      ctx.fillRect(x * PX, y * PX, PX, PX);
+    }
+  }
+}
+function spanOf(row, marker){
+  let min = 999, max = -1;
+  for (let x = 0; x < row.length; x++){
+    if (row[x] === marker){ if (x < min) min = x; if (x > max) max = x; }
+  }
+  return max < 0 ? null : [min, max];
+}
+function lerpHex(a, b, t){
+  t = Math.max(0, Math.min(1, t));
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const r = Math.round(((pa>>16)&255) + ((((pb>>16)&255) - ((pa>>16)&255)) * t));
+  const g = Math.round(((pa>>8)&255) + ((((pb>>8)&255) - ((pa>>8)&255)) * t));
+  const bl = Math.round((pa&255) + (((pb&255) - (pa&255)) * t));
+  return '#' + ((1<<24) + (r<<16) + (g<<8) + bl).toString(16).slice(1);
+}
+
+/* ============================================================
+   CONTENT
+   ============================================================ */
+const APPARATUS = {
+  flask:{label:'FLASK',sub:'round-bottom'},
+  condenser:{label:'CONDENSER',sub:'Liebig'},
+  burner:{label:'BURNER',sub:'heat source'},
+  thermometer:{label:'THERMOMETER',sub:'0-100 C'},
+  tube:{label:'TEST TUBE',sub:'receiver'},
+  flameLoop:{label:'FLAME LOOP',sub:'nichrome wire'},
+  pipette:{label:'PIPETTE',sub:'dropping pipette'},
+  waterBath:{label:'WATER BATH',sub:'beaker of water'},
+  deliveryTube:{label:'DELIVERY TUBE',sub:'gas delivery'},
+  litmus:{label:'LITMUS',sub:'damp red paper'},
+};
+const ORGANIC = {
+  propanol:{label:'PROPAN-1-OL',sub:'primary alcohol',colour:'#cfd8ee'},
+  dichromate:{label:'K2Cr2O7/H2SO4',sub:'oxidising agent',colour:'#f07f1a'},
+  granules:{label:'GRANULES',sub:'anti-bumping'},
+  tollens:{label:"TOLLENS'",sub:'AgNO3 / NH3',colour:'#e6ecf7'},
+  fehlings:{label:"FEHLING'S",sub:'Cu2+ complex',colour:'#2f6bd8'},
+  dnp:{label:'2,4-DNP',sub:'carbonyl test',colour:'#f2c94c'},
+};
+const SAMPLES = {
+  cu:{label:'CuSO4',name:'copper(II) sulfate',colour:'#2f6bd8',cation:'Cu2+',anion:'SO4'},
+  fe2:{label:'FeSO4',name:'iron(II) sulfate',colour:'#63b86a',cation:'Fe2+',anion:'SO4'},
+  fe3:{label:'FeCl3',name:'iron(III) chloride',colour:'#c98a2a',cation:'Fe3+',anion:'Cl'},
+  al:{label:'Al2(SO4)3',name:'aluminium sulfate',colour:'#dfe8f5',cation:'Al3+',anion:'SO4'},
+  zn:{label:'ZnSO4',name:'zinc sulfate',colour:'#dfe8f5',cation:'Zn2+',anion:'SO4'},
+  mg:{label:'MgSO4',name:'magnesium sulfate',colour:'#dfe8f5',cation:'Mg2+',anion:'SO4'},
+  ca:{label:'CaCl2',name:'calcium chloride',colour:'#dfe8f5',cation:'Ca2+',anion:'Cl'},
+  nh4:{label:'NH4Cl',name:'ammonium chloride',colour:'#dfe8f5',cation:'NH4+',anion:'Cl'},
+  na:{label:'NaCl',name:'sodium chloride',colour:'#dfe8f5',cation:'Na+',anion:'Cl'},
+  k:{label:'KCl',name:'potassium chloride',colour:'#dfe8f5',cation:'K+',anion:'Cl'},
+  li:{label:'LiCl',name:'lithium chloride',colour:'#dfe8f5',cation:'Li+',anion:'Cl'},
+  co3:{label:'Na2CO3',name:'sodium carbonate',colour:'#dfe8f5',cation:'Na+',anion:'CO3'},
+  so4:{label:'Na2SO4',name:'sodium sulfate',colour:'#dfe8f5',cation:'Na+',anion:'SO4'},
+  br:{label:'KBr',name:'potassium bromide',colour:'#dfe8f5',cation:'K+',anion:'Br'},
+  i:{label:'KI',name:'potassium iodide',colour:'#dfe8f5',cation:'K+',anion:'I'},
+};
+const ION_REAGENTS = {
+  naoh:{label:'NaOH(aq)',name:'sodium hydroxide',colour:'#dfe8f5'},
+  nh3:{label:'NH3(aq)',name:'dilute ammonia',colour:'#dfe8f5'},
+  hcl:{label:'HCl(aq)',name:'dilute hydrochloric acid',colour:'#dfe8f5'},
+  hno3:{label:'HNO3(aq)',name:'dilute nitric acid',colour:'#dfe8f5'},
+  bacl2:{label:'BaCl2(aq)',name:'barium chloride',colour:'#dfe8f5'},
+  agno3:{label:'AgNO3(aq)',name:'silver nitrate',colour:'#dfe8f5'},
+  lime:{label:'LIMEWATER',name:'limewater (Ca(OH)2)',colour:'#eaf4f8'},
+  water:{label:'H2O',name:'distilled water',colour:'#eaf4f8'},
+  concHCl:{label:'conc.HCl',name:'concentrated hydrochloric acid',colour:'#f5f5e0'},
+};
+
+const DEFS = {};
+for (const [id,d] of Object.entries(APPARATUS)) DEFS[id] = {...d, kind:'apparatus', cat:'apparatus'};
+for (const [id,d] of Object.entries(ORGANIC))   DEFS[id] = {...d, kind:'reagent',   cat:'organic'};
+for (const [id,d] of Object.entries(SAMPLES))   DEFS[id] = {label:d.label, sub:d.name, colour:d.colour, kind:'sample', cat:'samples'};
+for (const [id,d] of Object.entries(ION_REAGENTS)) DEFS[id] = {...d, kind:'ionreagent', cat:'ionreagents'};
+
+const BENCH_LABELS = {
+  flask:'FLASK', condenser:'CONDENSER', burner:'BURNER', thermometer:'THERMO', tube:'TUBE',
+  flameLoop:'LOOP', pipette:'PIPETTE', waterBath:'BATH', deliveryTube:'DELIVERY', litmus:'LITMUS',
+  propanol:'PROPANOL', dichromate:'DICHROMATE', granules:'GRANULES',
+  tollens:"TOLLENS'", fehlings:"FEHLING'S", dnp:'2,4-DNP',
+  naoh:'NaOH', nh3:'NH3', hcl:'HCl', hno3:'HNO3',
+  bacl2:'BaCl2', agno3:'AgNO3', lime:'LIME', water:'H2O', concHCl:'conc.HCl',
+};
+const isBottle = id => { const k = DEFS[id] && DEFS[id].kind; return k==='reagent'||k==='sample'||k==='ionreagent'; };
+
+const HYDROXIDE = {
+  'Cu2+':{ppt:'#3f7fe0',few:'blue gelatinous precipitate of Cu(OH)2',excess:'insoluble in excess'},
+  'Fe2+':{ppt:'#4f9e5a',few:'dirty-green precipitate of Fe(OH)2',excess:'insoluble in excess (browns in air)'},
+  'Fe3+':{ppt:'#8a4a25',few:'red-brown precipitate of Fe(OH)3',excess:'insoluble in excess'},
+  'Al3+':{ppt:'#eef2fa',few:'white precipitate of Al(OH)3',excess:'SOLUBLE in excess -> colourless solution',dissolves:true},
+  'Zn2+':{ppt:'#eef2fa',few:'white precipitate of Zn(OH)2',excess:'SOLUBLE in excess -> colourless solution',dissolves:true},
+  'Mg2+':{ppt:'#eef2fa',few:'white precipitate of Mg(OH)2',excess:'insoluble in excess'},
+  'Ca2+':{ppt:'#eef2fa',few:'white precipitate of Ca(OH)2',excess:'slightly soluble in excess'},
+};
+const AMMONIA = {
+  'Cu2+':{ppt:'#3f7fe0',few:'blue precipitate',excess:'dissolves in excess -> deep blue solution',dissolves:true,deep:'#1a4fa8'},
+  'Fe2+':{ppt:'#4f9e5a',few:'green precipitate',excess:'insoluble in excess'},
+  'Fe3+':{ppt:'#8a4a25',few:'red-brown precipitate',excess:'insoluble in excess'},
+  'Al3+':{ppt:'#eef2fa',few:'white precipitate',excess:'insoluble in excess'},
+  'Zn2+':{ppt:'#eef2fa',few:'white precipitate',excess:'SOLUBLE in excess -> colourless solution',dissolves:true},
+  'Mg2+':{ppt:'#eef2fa',few:'white precipitate',excess:'insoluble in excess'},
+  'Ca2+':{ppt:'#eef2fa',few:'white precipitate',excess:'insoluble in excess'},
+};
+const HALIDE = {
+  'Cl':{name:'chloride',ppt:'#f4f7ff',sol:'soluble in dilute ammonia'},
+  'Br':{name:'bromide', ppt:'#f2e6c0',sol:'soluble in concentrated ammonia'},
+  'I': {name:'iodide',  ppt:'#f2e07a',sol:'insoluble in concentrated ammonia'},
+};
+const FLAME = {
+  'Li+':{name:'crimson',c:'#e03a3a'}, 'Na+':{name:'yellow',c:'#ffd93d'},
+  'K+':{name:'lilac',c:'#c08bf0'},   'Ca2+':{name:'brick-red',c:'#e0663a'},
+  'Cu2+':{name:'blue-green',c:'#3fd6a0'},
+};
+
+/* ============================================================
+   GUIDE
+   ============================================================ */
+const GUIDE = [
+  {id:'oxidation',title:'Oxidation of a primary alcohol',tag:'ORGANIC - DISTILLATION',
+   aim:'Oxidise propan-1-ol to propanal with acidified potassium dichromate(VI), distilling the aldehyde off as it forms.',
+   apparatus:['Round-bottom flask','Anti-bumping granules','Liebig condenser','Heat source','Thermometer','Test tube (receiver)'],
+   method:['Place about 10 cm3 of propan-1-ol in the round-bottom flask.','Add a few anti-bumping granules to prevent violent boiling.','Carefully add excess acidified potassium dichromate(VI): K2Cr2O7 dissolved in dilute H2SO4.','Assemble the distillation apparatus: flask -> condenser -> test tube receiver.','Heat gently with the burner beneath the flask and collect the liquid that distils over below about 80 C.'],
+   obs:[['Colour change','The orange dichromate(VI) solution turns green as it is reduced to Cr3+.'],['Distillate','A colourless liquid (propanal) collects in the receiver.'],['Smell','A pungent, fruity aldehyde smell.']],
+   notes:['Distilling the aldehyde off as it forms stops it being oxidised further to propanoic acid.','If you refluxed instead, the aldehyde would stay in the oxidising mixture and be oxidised all the way to the carboxylic acid.','Equation: CH3CH2CH2OH + [O] -> CH3CH2CHO + H2O']},
+  {id:'tollens',title:"Tollens' test for aldehydes",tag:'ORGANIC - ALDEHYDE TEST',
+   aim:'Confirm that the distillate contains an aldehyde rather than a ketone.',
+   apparatus:['Clean test tube','Dropping pipette','Water bath (warm)'],
+   method:["Add about 2 cm3 of Tollens' reagent to the distillate in a clean test tube.","Tollens' reagent is made by adding dilute ammonia to silver nitrate until the brown precipitate just dissolves.",'Warm gently in a water bath or over the burner. Do not boil.'],
+   obs:[['Aldehyde present','A brilliant silver mirror forms on the walls of the tube.'],['Ketone','No change - the solution stays colourless.']],
+   notes:['The aldehyde reduces Ag+ to silver metal while being oxidised to the carboxylate.',"Tollens' must be freshly prepared and the tube must be scrupulously clean for a good mirror."]},
+  {id:'fehlings',title:"Fehling's test for aldehydes",tag:'ORGANIC - ALDEHYDE TEST',
+   aim:'A second, complementary test for an aldehyde.',
+   apparatus:['Test tube','Water bath'],
+   method:["Add about 2 cm3 of Fehling's solution to the sample.",'Warm in a boiling water bath for a few minutes.'],
+   obs:[['Aldehyde present','The blue solution gives a brick-red precipitate of copper(I) oxide, Cu2O.'],['Ketone','The solution stays blue - no precipitate.']],
+   notes:["Fehling's contains Cu2+ complexed with tartrate in alkaline solution.",'The aldehyde reduces Cu2+ to Cu+ (Cu2O), which is the brick-red solid.']},
+  {id:'dnp',title:'2,4-DNP test for carbonyls',tag:'ORGANIC - CARBONYL TEST',
+   aim:'Show that a carbonyl compound is present (aldehyde or ketone).',
+   apparatus:['Test tube','Dropping pipette'],
+   method:['Add a few drops of 2,4-dinitrophenylhydrazine reagent to the sample.','Shake and leave to stand.'],
+   obs:[['Carbonyl present','An orange or yellow crystalline precipitate forms.'],['No carbonyl','No precipitate.']],
+   notes:['2,4-DNP reacts with BOTH aldehydes and ketones, so it cannot distinguish between them.',"Follow with Tollens' or Fehling's to prove the carbonyl is an aldehyde."]},
+  {id:'flame',title:'Flame tests for metal cations',tag:'INORGANIC - CATION TEST',
+   aim:'Identify Li+, Na+, K+, Ca2+ and Cu2+ by the colour they give in a flame.',
+   apparatus:['Nichrome wire loop','Bunsen burner','Concentrated HCl (to clean the loop)'],
+   method:['Clean the nichrome wire loop by dipping it in concentrated HCl and holding it in the flame until no colour is seen.','Dip the clean loop into the sample and hold it in the hot, non-luminous part of the flame.','Record the flame colour. Clean the loop between each test.'],
+   obs:[['Li+','Crimson (red) flame.'],['Na+','Persistent yellow flame.'],['K+','Lilac (pale purple) flame.'],['Ca2+','Brick-red / orange-red flame.'],['Cu2+','Blue-green flame.']],
+   notes:['Sodium is present in almost everything - even a trace gives a strong yellow that masks other colours.','View the flame through blue cobalt glass to filter out the yellow and see the lilac of potassium.']},
+  {id:'hydroxide',title:'Sodium hydroxide test for cations',tag:'INORGANIC - CATION TEST',
+   aim:'Identify transition metal and other cations by the hydroxide precipitate they form.',
+   apparatus:['Test tube','Dropping pipette'],
+   method:['Add about 2 cm3 of the sample solution to a test tube.','Add a few drops of dilute sodium hydroxide solution and note the precipitate.','Add more NaOH to give an excess and see whether the precipitate dissolves.'],
+   obs:[['Cu2+','Blue gelatinous precipitate; insoluble in excess.'],['Fe2+','Dirty-green precipitate; insoluble in excess (browns in air).'],['Fe3+','Red-brown precipitate; insoluble in excess.'],['Al3+','White precipitate; dissolves in excess to a colourless solution.'],['Zn2+','White precipitate; dissolves in excess to a colourless solution.'],['Mg2+','White precipitate; insoluble in excess.'],['Ca2+','White precipitate; slightly soluble in excess.'],['NH4+','No precipitate; ammonia gas is given off on warming.'],['Na+ / K+ / Li+','No precipitate - the hydroxides are soluble.']],
+   notes:['Aluminium and zinc both give a white precipitate that dissolves in excess - use ammonia solution to tell them apart.','Ammonia dissolves Zn(OH)2 but not Al(OH)3.']},
+  {id:'ammonia',title:'Ammonia solution test for cations',tag:'INORGANIC - CATION TEST',
+   aim:'Distinguish between cations that give similar hydroxide precipitates.',
+   apparatus:['Test tube','Dropping pipette'],
+   method:['Add a few drops of dilute ammonia solution to the sample and note the precipitate.','Add ammonia in excess and see whether the precipitate dissolves.'],
+   obs:[['Cu2+','Blue precipitate; dissolves in excess to a deep blue solution.'],['Fe2+','Green precipitate; insoluble in excess.'],['Fe3+','Red-brown precipitate; insoluble in excess.'],['Al3+','White precipitate; insoluble in excess.'],['Zn2+','White precipitate; soluble in excess to a colourless solution.'],['Mg2+ / Ca2+','White precipitate; insoluble in excess.']],
+   notes:['The deep blue solution with copper is the [Cu(NH3)4(H2O)2]2+ complex ion.','This test separates Al3+ (insoluble in excess ammonia) from Zn2+ (soluble).']},
+  {id:'carbonate',title:'Test for carbonate ions',tag:'INORGANIC - ANION TEST',
+   aim:'Confirm the presence of CO3 2- by the carbon dioxide evolved with acid.',
+   apparatus:['Test tube','Delivery tube','Test tube of limewater'],
+   method:['Add dilute hydrochloric acid to the solid or solution.','Bubble any gas produced through limewater (calcium hydroxide solution).'],
+   obs:[['Carbonate present','Brisk effervescence of CO2; limewater turns milky.'],['No carbonate','No effervescence.']],
+   notes:['Limewater goes milky because insoluble calcium carbonate is formed: Ca(OH)2 + CO2 -> CaCO3 + H2O.','With excess CO2 the milkiness disappears as soluble calcium hydrogencarbonate forms.']},
+  {id:'sulfate',title:'Test for sulfate ions',tag:'INORGANIC - ANION TEST',
+   aim:'Confirm the presence of SO4 2- using barium chloride.',
+   apparatus:['Test tube','Dropping pipettes'],
+   method:['Acidify the sample with dilute hydrochloric acid.','Add barium chloride solution.'],
+   obs:[['Sulfate present','A white precipitate of barium sulfate forms.'],['No sulfate','No precipitate.']],
+   notes:['Acidifying with HCl first removes carbonate ions, which would also give a white precipitate with barium ions.','Barium sulfate is insoluble in dilute acid, which confirms the result.']},
+  {id:'halide',title:'Test for halide ions',tag:'INORGANIC - ANION TEST',
+   aim:'Identify Cl-, Br- and I- using silver nitrate solution.',
+   apparatus:['Test tube','Dropping pipettes'],
+   method:['Acidify the sample with dilute nitric acid.','Add silver nitrate solution and note the colour of the precipitate.','Test the solubility of the precipitate in dilute and concentrated ammonia.'],
+   obs:[['Chloride, Cl-','White precipitate; soluble in dilute ammonia.'],['Bromide, Br-','Cream precipitate; soluble in concentrated ammonia.'],['Iodide, I-','Yellow precipitate; insoluble in concentrated ammonia.']],
+   notes:['Dilute nitric acid removes carbonate and hydroxide ions, which would also give precipitates with silver ions.','The silver halide precipitates darken on standing in light as they decompose to silver metal.']},
+  {id:'ammonium',title:'Test for ammonium ions',tag:'INORGANIC - CATION TEST',
+   aim:'Confirm the presence of NH4+.',
+   apparatus:['Test tube','Dropping pipette','Damp red litmus paper'],
+   method:['Warm the sample with sodium hydroxide solution.','Hold a piece of damp red litmus paper over the mouth of the tube.'],
+   obs:[['Ammonium present','Ammonia gas is evolved; damp red litmus turns blue.'],['No ammonium','No ammonia detected.']],
+   notes:['NH4+ + OH- -> NH3 + H2O. The gas is alkaline, which is why the red litmus turns blue.','The litmus must be damp so the ammonia can dissolve and form ammonium hydroxide.']},
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+const benchEl = document.getElementById('bench');
+const shelfEl = document.getElementById('shelf');
+const logEl   = document.getElementById('log');
+const hintEl  = document.getElementById('hint');
+
+const items = new Map();
+let uidCounter = 1;
+let activeCat = 'apparatus';
+let drag = null;
+let setupAnnounced = false;
+let spawnCounter = 0;
+const LABEL_SPACE = 18;
+
+const CATS = [
+  {id:'apparatus',  title:'APPARATUS', items:['flask','condenser','burner','thermometer','tube','flameLoop','pipette','waterBath','deliveryTube','litmus']},
+  {id:'organic',    title:'ORGANIC',   items:['propanol','dichromate','granules','tollens','fehlings','dnp']},
+  {id:'samples',    title:'SAMPLES',   items:['cu','fe2','fe3','al','zn','mg','ca','nh4','na','k','li','co3','so4','br','i']},
+  {id:'ionreagents',title:'ION TESTS', items:['naoh','nh3','hcl','hno3','bacl2','agno3','lime','water','concHCl']},
+];
+
+/* ============================================================
+   LOG
+   ============================================================ */
+const messages = [];
+function log(text, type){
+  messages.unshift({text, type: type||'info'});
+  if (messages.length > 6) messages.pop();
+  logEl.innerHTML = messages.map(m => '<div class="log-line ' + m.type + '">&#8250; ' + m.text + '</div>').join('');
+}
+
+/* ============================================================
+   SHELF
+   ============================================================ */
+function buildShelf(){
+  shelfEl.innerHTML = '';
+  const tabs = document.createElement('div');
+  tabs.className = 'shelf-tabs';
+  CATS.forEach(cat => {
+    const b = document.createElement('button');
+    b.className = 'shelf-tab' + (cat.id === activeCat ? ' active' : '');
+    b.textContent = cat.title;
+    b.addEventListener('click', () => { activeCat = cat.id; buildShelf(); AudioKit.page(); });
+    tabs.appendChild(b);
+  });
+  shelfEl.appendChild(tabs);
+
+  const grid = document.createElement('div');
+  grid.className = 'shelf-grid';
+  const cat = CATS.find(c => c.id === activeCat);
+  cat.items.forEach(id => {
+    const def = DEFS[id];
+    const wrap = document.createElement('div');
+    wrap.className = 'shelf-item';
+    wrap.title = def.sub ? def.label + ' — ' + def.sub : def.label;
+    wrap.appendChild(makeShelfCanvas(id));
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.textContent = def.label;
+    wrap.appendChild(nm);
+    wrap.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      startDrag(e, {kind:'shelf', id}, wrap);
+    });
+    grid.appendChild(wrap);
+  });
+  shelfEl.appendChild(grid);
+}
+
+function makeShelfCanvas(id){
+  let rows = SPRITES.bottle, override = null, h = 16;
+  if (id === 'flask')          rows = SPRITES.flask;
+  else if (id === 'condenser'){ rows = SPRITES.condenser; h = 17; }
+  else if (id === 'burner')    rows = SPRITES.burner;
+  else if (id === 'thermometer'){ rows = SPRITES.thermometer; h = 20; }
+  else if (id === 'tube')      rows = SPRITES.tube;
+  else if (id === 'flameLoop') rows = SPRITES.flameLoop;
+  else if (id === 'granules')  rows = SPRITES.granules;
+  else if (id === 'pipette')   rows = SPRITES.pipette;
+  else if (id === 'waterBath'){ rows = SPRITES.waterBath; override = {'W': '#5ba8d0'}; }
+  else if (id === 'deliveryTube') rows = SPRITES.deliveryTube;
+  else if (id === 'litmus'){ rows = SPRITES.litmus; override = {'R': '#e03a3a'}; }
+  else if (DEFS[id].colour)    override = {'C': DEFS[id].colour};
+  const c = newCanvas(16, h);
+  paint(c.getContext('2d'), rows, override);
+  return c;
+}
+
+/* ============================================================
+   SPAWNING
+   ============================================================ */
+function freeSlot(w, h){
+  const bw = benchEl.clientWidth, bh = benchEl.clientHeight, step = 90;
+  for (let y = 18; y < bh - h - LABEL_SPACE - 18; y += step){
+    for (let x = 18; x < bw - w - 18; x += step){
+      let clash = false;
+      for (const it of items.values()){
+        const iw = it.el.offsetWidth || 64, ih = it.el.offsetHeight || 64;
+        if (x < it.x + iw + 6 && x + w + 6 > it.x &&
+            y < it.y + ih + LABEL_SPACE + 4 && y + h + LABEL_SPACE + 4 > it.y){ clash = true; break; }
+      }
+      if (!clash) return {x, y};
+    }
+  }
+  spawnCounter++;
+  const off = (spawnCounter * 26) % 160;
+  return {x: 24 + off, y: 24 + off};
+}
+
+function findItem(id){
+  for (const it of items.values()) if (it.id === id) return it;
+  return null;
+}
+
+function spawnItem(id, x, y){
+  const def = DEFS[id];
+  const item = {uid: 'u' + (uidCounter++), id, x:0, y:0, temp: 20};
+
+  if (id === 'flask'){
+    item.contents = {}; item.progress = 0; item.done = false;
+    item.fill = 0; item.liquidColour = null;
+  }
+  if (id === 'tube'){
+    item.fill = 0; item.liquidColour = null; item.distillate = null;
+    item.sample = null; item.added = {}; item.gas = null; item.nh3Gas = false;
+    item.precip = null; item.mirror = false; item.result = null;
+  }
+  if (id === 'burner'){ item.lit = false; item.flameColour = null; }
+  if (id === 'waterBath'){ item.fill = 0.75; }
+  if (id === 'flameLoop') item.dipped = null;
+
+  const el = document.createElement('div');
+  el.className = 'item spawn';
+  el.dataset.uid = item.uid;
+  el.title = def.label;
+
+  if (id === 'burner'){
+    const fw = document.createElement('div');
+    fw.className = 'flame-wrap';
+    fw.style.display = 'none';
+    const fc = newCanvas(16, 8);
+    paint(fc.getContext('2d'), SPRITES.flame);
+    fw.appendChild(fc);
+    item.flameEl = fw;
+    item.flameCanvas = fc;
+    el.appendChild(fw);
+  }
+
+  const c = newCanvas(16, id === 'condenser' ? 17 : (id === 'thermometer' ? 20 : 16));
+  item.canvas = c;
+  el.appendChild(c);
+  if (id === 'flask' || id === 'tube' || id === 'flameLoop' || id === 'waterBath') el.classList.add('vessel');
+
+  const lbl = document.createElement('div');
+  lbl.className = 'item-label' + (def.kind === 'apparatus' ? ' lab' : '');
+  lbl.textContent = BENCH_LABELS[id] || def.label;
+  item.labelEl = lbl;
+  el.appendChild(lbl);
+
+  const rm = document.createElement('button');
+  rm.className = 'item-remove';
+  rm.textContent = '\u00d7';
+  rm.title = 'Remove ' + def.label;
+  rm.addEventListener('pointerdown', e => { e.stopPropagation(); });
+  rm.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    log('Removed ' + def.label + ' from the bench.', 'info');
+    removeItem(item);
+  });
+  item.removeEl = rm;
+  el.appendChild(rm);
+
+  benchEl.appendChild(el);
+  item.el = el;
+  drawItem(item);
+
+  const w = el.offsetWidth || 64, h = el.offsetHeight || 64;
+  if (x == null || y == null){ const s = freeSlot(w, h); x = s.x; y = s.y; }
+  item.x = Math.max(10, Math.min(benchEl.clientWidth  - w - 10, x));
+  item.y = Math.max(10, Math.min(benchEl.clientHeight - h - LABEL_SPACE, y));
+  el.style.left = item.x + 'px';
+  el.style.top  = item.y + 'px';
+  setTimeout(() => el.classList.remove('spawn'), 220);
+  items.set(item.uid, item);
+
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    startDrag(e, {kind:'bench', uid: item.uid}, el);
+  });
+
+  hintEl.classList.add('hide');
+  AudioKit.spawn();
+  return item;
+}
+
+function drawItem(item){
+  const id = item.id;
+  if (id === 'flask') renderFlask(item);
+  else if (id === 'tube') renderTube(item);
+  else if (id === 'flameLoop') renderLoop(item);
+  else if (id === 'thermometer') renderThermometer(item);
+  else if (id === 'waterBath') renderWaterBath(item);
+  else if (id === 'litmus') paint(item.canvas.getContext('2d'), SPRITES.litmus, {'R': '#e03a3a'});
+  else if (id === 'granules') paint(item.canvas.getContext('2d'), SPRITES.granules);
+  else if (id === 'pipette') paint(item.canvas.getContext('2d'), SPRITES.pipette);
+  else if (id === 'deliveryTube') paint(item.canvas.getContext('2d'), SPRITES.deliveryTube);
+  else if (DEFS[id].colour) paint(item.canvas.getContext('2d'), SPRITES.bottle, {'C': DEFS[id].colour});
+  else if (SPRITES[id]) paint(item.canvas.getContext('2d'), SPRITES[id]);
+}
+
+function removeItem(item){
+  if (!item) return;
+  item.el.remove();
+  items.delete(item.uid);
+  AudioKit.pop();
+}
+
+function clampItem(item){
+  const w = item.el.offsetWidth || 64, h = item.el.offsetHeight || 64;
+  item.x = Math.max(10, Math.min(benchEl.clientWidth  - w - 10, item.x));
+  item.y = Math.max(10, Math.min(benchEl.clientHeight - h - LABEL_SPACE, item.y));
+}
+
+/* ============================================================
+   RENDERERS
+   ============================================================ */
+function drawBubbles(ctx, temp, positions){
+  if (temp <= 55) return;
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  positions.forEach(p => ctx.fillRect(p[0]*PX, p[1]*PX, PX, PX));
+}
+
+function renderFlask(item){
+  const ctx = item.canvas.getContext('2d');
+  ctx.clearRect(0, 0, item.canvas.width, item.canvas.height);
+  paint(ctx, SPRITES.flask);
+  if (item.fill > 0 && item.liquidColour){
+    const topRow = Math.max(6, Math.min(12, 13 - Math.round(item.fill * 7)));
+    for (let y = topRow; y <= 12; y++){
+      const sp = spanOf(SPRITES.flask[y], 'g');
+      if (!sp) continue;
+      ctx.fillStyle = item.liquidColour;
+      ctx.fillRect(sp[0]*PX, y*PX, (sp[1]-sp[0]+1)*PX, PX);
+    }
+    const spTop = spanOf(SPRITES.flask[topRow], 'g');
+    if (spTop){ ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(spTop[0]*PX, topRow*PX, (spTop[1]-spTop[0]+1)*PX, PX); }
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(4*PX, 8*PX, PX, 2*PX);
+  }
+  drawBubbles(ctx, item.temp, [[6,11],[8,8],[7,10]]);
+}
+
+const SPECKLE = [
+  [1,0,1,1,0,1,0,1],
+  [0,1,1,0,1,1,1,0],
+  [1,1,0,1,1,0,1,1],
+];
+
+function renderTube(item){
+  const c = item.canvas, ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  paint(ctx, SPRITES.tube);
+
+  if (item.fill > 0 && item.liquidColour){
+    const topRow = Math.max(2, Math.min(13, 13 - Math.round(item.fill * 8)));
+    for (let y = topRow; y <= 13; y++){
+      const sp = spanOf(SPRITES.tube[y], 'g');
+      if (!sp) continue;
+      ctx.fillStyle = item.liquidColour;
+      ctx.fillRect(sp[0]*PX, y*PX, (sp[1]-sp[0]+1)*PX, PX);
+    }
+  }
+  if (item.precip){
+    for (let r = 0; r < 3; r++){
+      const y = 11 + r;
+      const sp = spanOf(SPRITES.tube[y], 'g');
+      if (!sp) continue;
+      ctx.fillStyle = item.precip;
+      const width = sp[1] - sp[0] + 1;
+      for (let k = 0; k < width; k++){
+        if (SPECKLE[r][k % 8]) ctx.fillRect((sp[0]+k)*PX, y*PX, PX, PX);
+      }
+    }
+  }
+  if (item.mirror){
+    ctx.fillStyle = '#eaf1ff';
+    for (let y = 2; y <= 9; y++){ ctx.fillRect(5*PX, y*PX, PX, PX); ctx.fillRect(10*PX, y*PX, PX, PX); }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(5*PX, 3*PX, PX, PX);
+    ctx.fillRect(10*PX, 6*PX, PX, PX);
+    ctx.fillRect(5*PX, 8*PX, PX, PX);
+  }
+  if (item.gas){
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.fillRect(6*PX, 6*PX, PX, PX);
+    ctx.fillRect(9*PX, 8*PX, PX, PX);
+    ctx.fillRect(7*PX, 10*PX, PX, PX);
+  }
+  drawBubbles(ctx, item.temp, [[7,10],[8,8]]);
+}
+
+function renderWaterBath(item){
+  const c = item.canvas, ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  paint(ctx, SPRITES.waterBath);
+  if (item.fill > 0){
+    const topRow = 11 - Math.max(1, Math.round(item.fill * 8));
+    const colour = item.temp > 55 ? '#8fd0e8' : '#5ba8d0';
+    for (let y = topRow; y <= 10; y++){
+      const sp = spanOf(SPRITES.waterBath[y], 'W');
+      if (!sp) continue;
+      ctx.fillStyle = colour;
+      ctx.fillRect(sp[0]*PX, y*PX, (sp[1]-sp[0]+1)*PX, PX);
+    }
+  }
+  drawBubbles(ctx, item.temp, [[6,8],[8,6],[7,9]]);
+}
+
+function renderLoop(item){
+  const ctx = item.canvas.getContext('2d');
+  ctx.clearRect(0, 0, item.canvas.width, item.canvas.height);
+  paint(ctx, SPRITES.flameLoop);
+  if (item.dipped){
+    const s = SAMPLES[item.dipped];
+    ctx.fillStyle = s.colour;
+    ctx.fillRect(5*PX, 2*PX, 6*PX, 2*PX);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(5*PX, 2*PX, 2*PX, PX);
+  }
+}
+
+function renderThermometer(item){
+  const c = item.canvas, ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  paint(ctx, SPRITES.thermometer);
+  const frac = Math.max(0, Math.min(1, (item.temp - 20) / 80));
+  const topRow = 13 - Math.round(frac * 11);
+  ctx.fillStyle = '#e05263';
+  for (let y = Math.max(2, topRow); y <= 13; y++) ctx.fillRect(7*PX, y*PX, 2*PX, PX);
+}
+
+function renderBurnerFlame(burner){
+  const c = burner.flameCanvas;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+  let override = null;
+  if (burner.flameColour){
+    override = {'f': burner.flameColour, 'F': lerpHex(burner.flameColour, '#ffffff', 0.55)};
+  }
+  paint(ctx, SPRITES.flame, override);
+}
+
+/* ============================================================
+   HEATING SYSTEM
+   ============================================================ */
+function updateHeating(dt){
+  const vessels = [];
+  for (const it of items.values()){
+    if (it.id === 'flask' || it.id === 'tube' || it.id === 'waterBath'){
+      it._targetTemp = 20;
+      vessels.push(it);
+    }
+  }
+
+  // Burners heat vessels positioned above them
+  for (const b of items.values()){
+    if (b.id !== 'burner' || !b.lit) continue;
+    const bw = b.el.offsetWidth || 64;
+    const bcx = b.x + bw / 2;
+    const bTop = b.y;
+
+    for (const v of vessels){
+      const vw = v.el.offsetWidth || 64;
+      const vh = v.el.offsetHeight || 64;
+      const vcx = v.x + vw / 2;
+      const vBot = v.y + vh;
+
+      const dx = Math.abs(vcx - bcx);
+      const gap = bTop - vBot;
+
+      if (dx < 90 && gap > -50 && gap < 260){
+        v._targetTemp = Math.max(v._targetTemp, 100);
+      }
+    }
+  }
+
+  // Hot water baths heat nearby test tubes
+  for (const wb of vessels){
+    if (wb.id !== 'waterBath') continue;
+    if (wb.temp < 35) continue;
+    const ww = wb.el.offsetWidth || 64;
+    const wh = wb.el.offsetHeight || 64;
+    const wcx = wb.x + ww / 2;
+    const wcy = wb.y + wh / 2;
+
+    for (const v of vessels){
+      if (v === wb || v.id !== 'tube') continue;
+      const vw = v.el.offsetWidth || 64;
+      const vh = v.el.offsetHeight || 64;
+      const vcx = v.x + vw / 2;
+      const vcy = v.y + vh / 2;
+
+      if (Math.abs(vcx - wcx) < 100 && Math.abs(vcy - wcy) < 100){
+        v._targetTemp = Math.max(v._targetTemp, Math.min(wb.temp, 90));
+      }
+    }
+  }
+
+  // Apply
+  for (const v of vessels){
+    const tgt = v._targetTemp;
+    const t = v.temp != null ? v.temp : 20;
+    if (Math.abs(t - tgt) < 0.05) continue;
+    const rate = tgt > t ? 30 : 15;
+    const step = Math.min(Math.abs(tgt - t), rate * dt);
+    v.temp = t + Math.sign(tgt - t) * step;
+
+    if (v.id === 'flask') renderFlask(v);
+    else if (v.id === 'tube') renderTube(v);
+    else if (v.id === 'waterBath') renderWaterBath(v);
+
+    // Hot-label tint
+    if (v.labelEl){
+      v.labelEl.classList.toggle('hot', v.temp > 55);
+    }
+  }
+}
+
+function nearestVesselTemp(thermo){
+  const tw = thermo.el.offsetWidth || 64;
+  const th = thermo.el.offsetHeight || 64;
+  const tcx = thermo.x + tw / 2;
+  const tcy = thermo.y + th / 2;
+  let best = null, bestD = Infinity;
+  for (const it of items.values()){
+    if (it.id !== 'flask' && it.id !== 'tube' && it.id !== 'waterBath') continue;
+    const w = it.el.offsetWidth || 64, h = it.el.offsetHeight || 64;
+    const cx = it.x + w / 2, cy = it.y + h / 2;
+    const d = Math.hypot(cx - tcx, cy - tcy);
+    if (d < bestD){ bestD = d; best = it; }
+  }
+  return (best && bestD < 260) ? best.temp : 20;
+}
+
+/* ============================================================
+   DRAG & DROP
+   ============================================================ */
+function makeGhost(sourceEl){
+  const ghost = sourceEl.cloneNode(true);
+  ghost.classList.add('drag-ghost');
+  const srcCanvases = sourceEl.querySelectorAll('canvas');
+  const ghostCanvases = ghost.querySelectorAll('canvas');
+  srcCanvases.forEach((src, i) => {
+    const dst = ghostCanvases[i];
+    if (!dst || !src.width || !src.height) return;
+    dst.width = src.width; dst.height = src.height;
+    if (src.style.width)  dst.style.width  = src.style.width;
+    if (src.style.height) dst.style.height = src.style.height;
+    try { dst.getContext('2d').drawImage(src, 0, 0); } catch(e){}
+  });
+  return ghost;
+}
+
+function startDrag(e, payload, sourceEl){
+  drag = {payload, sourceEl, startX: e.clientX, startY: e.clientY, moved:false, ghost:null, dx:0, dy:0};
+  window.addEventListener('pointermove', onDragMove);
+  window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', onDragEnd);
+}
+
+function onDragMove(e){
+  if (!drag) return;
+  const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+  if (!drag.moved && dist < 6) return;
+  if (!drag.moved){
+    drag.moved = true;
+    const rect = drag.sourceEl.getBoundingClientRect();
+    drag.dx = drag.startX - rect.left;
+    drag.dy = drag.startY - rect.top;
+    const ghost = makeGhost(drag.sourceEl);
+    ghost.style.width  = rect.width  + 'px';
+    ghost.style.height = rect.height + 'px';
+    document.body.appendChild(ghost);
+    drag.ghost = ghost;
+    if (drag.payload.kind === 'bench') drag.sourceEl.classList.add('dragging');
+  }
+  drag.ghost.style.left = (e.clientX - drag.dx) + 'px';
+  drag.ghost.style.top  = (e.clientY - drag.dy) + 'px';
+}
+
+function onDragEnd(e){
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', onDragEnd);
+  if (d.ghost) d.ghost.remove();
+  d.sourceEl.classList.remove('dragging');
+  if (!d.moved){
+    if (d.payload.kind === 'bench') handleTap(d.payload.uid);
+    else if (d.payload.kind === 'shelf') spawnItem(d.payload.id);
+    return;
+  }
+  handleDrop(e.clientX, e.clientY, d);
+}
+
+function overBench(cx, cy){
+  const r = benchEl.getBoundingClientRect();
+  return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+}
+
+function handleDrop(cx, cy, d){
+  const hitEl = document.elementFromPoint(cx, cy);
+  const vesselEl = hitEl ? hitEl.closest('.vessel') : null;
+  const payload = d.payload;
+
+  if (payload.kind === 'shelf'){
+    if (isBottle(payload.id) && vesselEl){
+      pourReagent(items.get(vesselEl.dataset.uid), payload.id);
+      return;
+    }
+    if (overBench(cx, cy)){
+      const r = benchEl.getBoundingClientRect();
+      spawnItem(payload.id, cx - r.left - d.dx, cy - r.top - d.dy);
+    }
+    return;
+  }
+
+  const item = items.get(payload.uid);
+  if (!item) return;
+
+  if (vesselEl && vesselEl.dataset.uid !== item.uid){
+    if (isBottle(item.id)){ pourReagent(items.get(vesselEl.dataset.uid), item.id); return; }
+    if (item.id === 'litmus'){ useLitmus(items.get(vesselEl.dataset.uid)); return; }
+  }
+
+  if (!overBench(cx, cy)){
+    removeItem(item);
+    log('Removed ' + DEFS[item.id].label + ' from the bench.', 'info');
+    return;
+  }
+  const r = benchEl.getBoundingClientRect();
+  item.x = cx - r.left - d.dx;
+  item.y = cy - r.top  - d.dy;
+  clampItem(item);
+  item.el.style.left = item.x + 'px';
+  item.el.style.top  = item.y + 'px';
+}
+
+function handleTap(uid){
+  const item = items.get(uid);
+  if (!item) return;
+  if (item.id === 'burner') toggleBurner(item);
+}
+
+/* ============================================================
+   BURNER + FLAME TESTS
+   ============================================================ */
+function toggleBurner(item){
+  item.lit = !item.lit;
+  item.flameEl.style.display = item.lit ? 'block' : 'none';
+  if (item.lit){
+    AudioKit.flame();
+    const loop = findItem('flameLoop');
+    if (loop && loop.dipped){ runFlameTest(loop, item); return; }
+    log('Burner lit. Any vessel placed above it will start to heat up.', 'info');
+  } else {
+    item.flameColour = null;
+    renderBurnerFlame(item);
+    log('Burner turned off.', 'info');
+  }
+}
+
+function dipLoop(loop, sampleId){
+  loop.dipped = sampleId;
+  renderLoop(loop);
+  const s = SAMPLES[sampleId];
+  log('Flame loop dipped in ' + s.name + '.', 'info');
+  const burner = findItem('burner');
+  if (burner && burner.lit) runFlameTest(loop, burner);
+  else log('Light the burner to carry out the flame test.', 'warn');
+}
+
+function runFlameTest(loop, burner){
+  const s = SAMPLES[loop.dipped];
+  if (!s) return;
+  const f = FLAME[s.cation];
+  if (f){
+    burner.flameColour = f.c;
+    renderBurnerFlame(burner);
+    log('FLAME TEST: ' + s.cation + ' gives a ' + f.name.toUpperCase() + ' flame.', 'ok');
+    AudioKit.success();
+  } else {
+    burner.flameColour = null;
+    renderBurnerFlame(burner);
+    log('FLAME TEST: ' + s.cation + ' gives no characteristic flame colour.', 'warn');
+    AudioKit.fail();
+  }
+}
+
+/* ============================================================
+   POURING
+   ============================================================ */
+const LABELS = {
+  propanol:'propan-1-ol', dichromate:'acidified potassium dichromate(VI)',
+  granules:'anti-bumping granules', tollens:"Tollens' reagent",
+  fehlings:"Fehling's solution", dnp:'2,4-DNP',
+  naoh:'sodium hydroxide solution', nh3:'dilute ammonia',
+  hcl:'dilute hydrochloric acid', hno3:'dilute nitric acid',
+  bacl2:'barium chloride solution', agno3:'silver nitrate solution',
+  lime:'limewater', water:'distilled water', concHCl:'concentrated hydrochloric acid',
+};
+
+function pourReagent(vessel, reagentId){
+  if (!vessel) return;
+
+  /* ----- WATER works on any vessel ----- */
+  if (reagentId === 'water'){
+    if (vessel.id === 'flask' && !vessel.contents.propanol && !vessel.contents.dichromate){
+      vessel.liquidColour = '#cfe0ff'; vessel.fill = 0.5; renderFlask(vessel);
+    } else if (vessel.id === 'tube' && !vessel.sample && !Object.keys(vessel.added).length){
+      vessel.liquidColour = '#dcecff'; vessel.fill = 0.4; renderTube(vessel);
+    } else if (vessel.id === 'waterBath'){
+      vessel.fill = Math.min(1, (vessel.fill || 0) + 0.5);
+      renderWaterBath(vessel);
+    }
+    log('Added distilled water.', 'info');
+    AudioKit.pour();
+    return;
+  }
+
+  /* ----- CONC HCl: cleans the flame loop ----- */
+  if (reagentId === 'concHCl' && vessel.id === 'flameLoop'){
+    vessel.dipped = null;
+    renderLoop(vessel);
+    log('Loop cleaned with concentrated HCl — ready for the next flame test.', 'info');
+    AudioKit.pour();
+    return;
+  }
+
+  /* ----- FLASK ----- */
+  if (vessel.id === 'flask'){
+    if (reagentId === 'propanol' || reagentId === 'dichromate' || reagentId === 'granules'){
+      if (vessel.done){
+        log('This reaction has already finished — hit RESET to start again.', 'warn');
+        return;
+      }
+      vessel.contents[reagentId] = (vessel.contents[reagentId] || 0) + 1;
+      updateFlaskVisual(vessel);
+      AudioKit.pour();
+      if (reagentId === 'granules') log('Anti-bumping granules added — smooth boiling.', 'info');
+      else log('Added ' + LABELS[reagentId] + ' to the flask.', 'info');
+      checkSetup();
+    } else {
+      const name = LABELS[reagentId] || (DEFS[reagentId] && DEFS[reagentId].label) || reagentId;
+      log(name + ' does not belong in the flask — drop it on a test tube.', 'warn');
+    }
+    return;
+  }
+
+  /* ----- FLAME LOOP ----- */
+  if (vessel.id === 'flameLoop'){
+    const kind = DEFS[reagentId].kind;
+    if (kind === 'sample') dipLoop(vessel, reagentId);
+    else log('Only a sample solution can be tested in the flame loop.', 'warn');
+    return;
+  }
+
+  /* ----- WATER BATH ----- */
+  if (vessel.id === 'waterBath'){
+    log('The water bath already contains water.', 'info');
+    return;
+  }
+
+  /* ----- TEST TUBE ----- */
+  if (vessel.id === 'tube'){
+    const kind = DEFS[reagentId].kind;
+    if (kind === 'sample' || kind === 'ionreagent') handleTubeIon(vessel, reagentId);
+    else runOrganicTest(vessel, reagentId);
+    return;
+  }
+}
+
+/* ============================================================
+   FLASK VISUAL
+   ============================================================ */
+function updateFlaskVisual(flask){
+  const hasDichromate = (flask.contents.dichromate || 0) > 0;
+  const hasPropanol   = (flask.contents.propanol || 0) > 0;
+  if (hasDichromate){
+    flask.liquidColour = lerpHex('#f07f1a', '#3fae4a', flask.progress);
+    flask.fill = 0.58 * (1 - flask.progress * 0.45);
+  } else if (hasPropanol){
+    flask.liquidColour = '#cfe0ff';
+    flask.fill = 0.52;
+  } else if (flask.fill === 0){
+    flask.liquidColour = null;
+  }
+  renderFlask(flask);
+}
+
+function checkSetup(){
+  const flask = findItem('flask');
+  const condenser = findItem('condenser');
+  const burner = findItem('burner');
+  if (!flask) return;
+  const ready = (flask.contents.propanol || 0) > 0 &&
+                (flask.contents.dichromate || 0) > 0 &&
+                (flask.contents.granules || 0) > 0;
+  if (ready && condenser && burner && !setupAnnounced){
+    setupAnnounced = true;
+    log('Apparatus assembled! Place the burner under the flask, light it, and the distillation will begin once the flask is hot.', 'ok');
+  }
+}
+
+/* ============================================================
+   ORGANIC TESTS
+   ============================================================ */
+function runOrganicTest(tube, reagentId){
+  const isAldehyde = tube.distillate === 'propanal';
+  const warm = tube.temp >= 45;
+
+  if (reagentId === 'tollens'){
+    if (!warm){
+      log("TOLLENS': the tube is cold. Warm it over the burner (or in a water bath) first — the silver mirror needs gentle warming.", 'warn');
+      AudioKit.test();
+      return;
+    }
+    if (isAldehyde){
+      tube.mirror = true;
+      log("TOLLENS': brilliant SILVER MIRROR. Aldehyde confirmed.", 'ok');
+      AudioKit.success();
+    } else {
+      tube.mirror = false;
+      log("TOLLENS': no silver mirror — no aldehyde present.", 'bad');
+      AudioKit.fail();
+    }
+  }
+
+  if (reagentId === 'fehlings'){
+    if (!warm){
+      log("FEHLING'S: the tube is cold. Warm it over the burner (or in a water bath) first.", 'warn');
+      AudioKit.test();
+      return;
+    }
+    if (isAldehyde){
+      tube.precip = '#b8371f'; tube.liquidColour = '#3b6fd0'; tube.fill = 0.5;
+      log("FEHLING'S: BRICK-RED precipitate of Cu2O. Aldehyde confirmed.", 'ok');
+      AudioKit.success();
+    } else {
+      log("FEHLING'S: the blue solution stays blue — no aldehyde.", 'bad');
+      AudioKit.fail();
+    }
+  }
+
+  if (reagentId === 'dnp'){
+    if (isAldehyde){
+      tube.precip = '#d9821c';
+      log('2,4-DNP: orange crystalline precipitate. Confirms a carbonyl — but not specifically an aldehyde.', 'warn');
+      AudioKit.test();
+    } else {
+      log('2,4-DNP: no precipitate — no carbonyl compound present.', 'bad');
+      AudioKit.fail();
+    }
+  }
+
+  renderTube(tube);
+}
+
+/* ============================================================
+   INORGANIC TESTS
+   ============================================================ */
+function handleTubeIon(tube, id){
+  const def = DEFS[id];
+  if (def.kind === 'sample'){
+    if (tube.sample){ log('This tube already contains a sample. Hit \u00d7 to clear it.', 'warn'); return; }
+    if (Object.keys(tube.added).length){ log('Add the sample solution before any reagents.', 'warn'); return; }
+    const s = SAMPLES[id];
+    tube.sample = id;
+    tube.fill = 0.45;
+    tube.liquidColour = (s.colour === '#dfe8f5') ? '#dcecff' : s.colour;
+    renderTube(tube);
+    AudioKit.pour();
+    log('Added ' + s.name + ' to the test tube.', 'info');
+    return;
+  }
+  if (!tube.sample){ log('Add a sample solution to the tube first.', 'warn'); return; }
+  tube.added[id] = (tube.added[id] || 0) + 1;
+  AudioKit.pour();
+  resolveIonTest(tube, id);
+}
+
+function resolveIonTest(tube, id){
+  const s = SAMPLES[tube.sample];
+  const cation = s.cation, anion = s.anion;
+
+  if (id === 'naoh'){
+    if (tube.added.naoh > 2){ log('NaOH: already in excess — the observation will not change further.', 'warn'); return; }
+    const excess = tube.added.naoh >= 2;
+    const d = HYDROXIDE[cation];
+    if (!d){
+      tube.precip = null; tube.liquidColour = '#dcecff';
+      if (cation === 'NH4+'){
+        tube.nh3Gas = true;
+        log('NaOH + NH4+: no precipitate. On warming, ammonia gas is evolved — test with damp red litmus paper.', 'ok');
+      } else {
+        log('NaOH: no precipitate — ' + s.name + ' gives a soluble hydroxide.', 'warn');
+      }
+      renderTube(tube); AudioKit.test(); return;
+    }
+    if (excess && d.dissolves){
+      tube.precip = null; tube.liquidColour = '#dcecff';
+      log('NaOH in excess: the ' + d.few + ' DISSOLVES to give a colourless solution.', 'ok');
+    } else if (excess){
+      tube.precip = d.ppt; tube.liquidColour = '#cfe0ee';
+      log('NaOH in excess: precipitate remains — ' + d.excess + '.', 'ok');
+    } else {
+      tube.precip = d.ppt; tube.liquidColour = '#cfe0ee';
+      log('NaOH (few drops): ' + d.few + '.', 'ok');
+    }
+    renderTube(tube); AudioKit.success(); return;
+  }
+
+  if (id === 'nh3'){
+    if (tube.added.nh3 > 2){ log('Ammonia: already in excess — nothing further changes.', 'warn'); return; }
+    const excess = tube.added.nh3 >= 2;
+    const d = AMMONIA[cation];
+    if (!d){
+      tube.precip = null; tube.liquidColour = '#dcecff';
+      log('NH3: no precipitate with ' + s.name + '.', 'warn');
+      renderTube(tube); AudioKit.test(); return;
+    }
+    if (excess && d.dissolves){
+      tube.precip = null; tube.liquidColour = d.deep || '#dcecff';
+      log('NH3 in excess: ' + d.few + ' dissolves — ' + d.excess + '.', 'ok');
+    } else if (excess){
+      tube.precip = d.ppt; tube.liquidColour = '#cfe0ee';
+      log('NH3 in excess: precipitate remains — ' + d.excess + '.', 'ok');
+    } else {
+      tube.precip = d.ppt; tube.liquidColour = '#cfe0ee';
+      log('NH3 (few drops): ' + d.few + '.', 'ok');
+    }
+    renderTube(tube); AudioKit.success(); return;
+  }
+
+  if (id === 'hcl'){
+    if (anion === 'CO3'){
+      tube.gas = 'CO2';
+      log('HCl + CO3 2-: brisk effervescence — CO2 evolved. Drop limewater in to confirm.', 'ok');
+      AudioKit.fizz();
+    } else {
+      log('HCl: no visible reaction with ' + s.name + '.', 'info');
+    }
+    renderTube(tube); return;
+  }
+
+  if (id === 'hno3'){
+    log('Solution acidified with dilute nitric acid — ready for the halide test.', 'info');
+    return;
+  }
+
+  if (id === 'bacl2'){
+    if (!tube.added.hcl) log('Tip: acidify with dilute HCl first to remove carbonate ions.', 'warn');
+    if (anion === 'SO4'){
+      tube.precip = '#ffffff'; tube.liquidColour = '#dcecff';
+      log('BaCl2: WHITE precipitate of BaSO4. Sulfate confirmed.', 'ok'); AudioKit.success();
+    } else {
+      log('BaCl2: no precipitate — no sulfate ions present.', 'bad'); AudioKit.fail();
+    }
+    renderTube(tube); return;
+  }
+
+  if (id === 'agno3'){
+    if (!tube.added.hno3) log('Tip: acidify with dilute HNO3 first to remove carbonate and hydroxide ions.', 'warn');
+    const h = HALIDE[anion];
+    if (h){
+      tube.precip = h.ppt; tube.liquidColour = '#dcecff';
+      log('AgNO3: ' + h.name.toUpperCase() + ' confirmed — ' + h.sol + '.', 'ok'); AudioKit.success();
+    } else {
+      tube.precip = null;
+      log('AgNO3: no precipitate — no halide ions present.', 'bad'); AudioKit.fail();
+    }
+    renderTube(tube); return;
+  }
+
+  if (id === 'lime'){
+    if (tube.gas === 'CO2'){
+      tube.precip = '#ffffff'; tube.liquidColour = '#e8eef0';
+      log('Limewater turns MILKY — white CaCO3. CO2 confirmed, so carbonate is present.', 'ok'); AudioKit.success();
+    } else {
+      log('Limewater stays clear — no carbon dioxide present.', 'warn'); AudioKit.fail();
+    }
+    renderTube(tube); return;
+  }
+}
+
+/* ============================================================
+   LITMUS
+   ============================================================ */
+function useLitmus(vessel){
+  if (!vessel || vessel.id !== 'tube'){
+    log('Litmus paper is for testing gases from a test tube.', 'warn');
+    return;
+  }
+  if (vessel.nh3Gas){
+    log('Damp red litmus turns BLUE — ammonia gas confirmed. NH4+ present.', 'ok');
+    AudioKit.success();
+    return;
+  }
+  if (vessel.gas === 'CO2'){
+    log('Litmus stays red — CO2 is acidic, so it does not turn red litmus blue.', 'info');
+    AudioKit.test();
+    return;
+  }
+  log('Litmus stays red — no alkaline gas detected.', 'warn');
+  AudioKit.test();
+}
+
+/* ============================================================
+   SIMULATION
+   ============================================================ */
+let lastT = 0;
+function loop(t){
+  const dt = Math.min(0.1, (t - lastT) / 1000 || 0);
+  lastT = t;
+  update(dt);
+  requestAnimationFrame(loop);
+}
+
+function update(dt){
+  updateHeating(dt);
+
+  const thermo = findItem('thermometer');
+  if (thermo){
+    const target = nearestVesselTemp(thermo);
+    if (Math.abs(thermo.temp - target) > 0.4){
+      thermo.temp += (target - thermo.temp) * Math.min(1, dt * 4);
+      renderThermometer(thermo);
+    }
+  }
+
+  const flask = findItem('flask');
+  const burner = findItem('burner');
+  if (!flask) return;
+  if (flask.done) return;
+  if (!burner || !burner.lit) return;
+  if (flask.temp < 78) return;
+
+  const ready = (flask.contents.propanol || 0) > 0 &&
+                (flask.contents.dichromate || 0) > 0 &&
+                (flask.contents.granules || 0) > 0;
+  if (!ready) return;
+
+  flask.progress = Math.min(1, flask.progress + dt / 6);
+  updateFlaskVisual(flask);
+  if (flask.progress >= 1) completeDistillation(flask);
+}
+
+function completeDistillation(flask){
+  flask.done = true;
+  flask.progress = 1;
+  updateFlaskVisual(flask);
+  const condenser = findItem('condenser');
+  if (!condenser){
+    log('No condenser! The aldehyde vapour escaped and oxidised on to propanoic acid.', 'bad');
+    log('Nothing was collected — always distil the aldehyde off as it forms.', 'warn');
+    AudioKit.fail();
+    return;
+  }
+  let tube = findItem('tube');
+  if (!tube){
+    const c = findItem('condenser');
+    tube = spawnItem('tube', c ? c.x + 150 : 320, c ? c.y + 40 : 240);
+  }
+  tube.distillate = 'propanal';
+  tube.fill = 0.5;
+  tube.liquidColour = '#dcecff';
+  renderTube(tube);
+  log('Distillate collected: propanal — a colourless liquid.', 'ok');
+  log("Warm the receiver, then drop Tollens', Fehling's or 2,4-DNP onto the test tube.", 'info');
+  AudioKit.success();
+}
+
+/* ============================================================
+   GUIDE BOOK
+   ============================================================ */
+const bookOverlay = document.getElementById('bookOverlay');
+const bookToc     = document.getElementById('bookToc');
+const bookPage    = document.getElementById('bookPage');
+let activeGuide = GUIDE[0].id;
+
+function buildBook(){
+  bookToc.innerHTML = '';
+  GUIDE.forEach(g => {
+    const b = document.createElement('button');
+    b.className = 'toc-btn' + (g.id === activeGuide ? ' active' : '');
+    b.textContent = g.title;
+    b.addEventListener('click', () => { activeGuide = g.id; buildBook(); AudioKit.page(); });
+    bookToc.appendChild(b);
+  });
+  const g = GUIDE.find(x => x.id === activeGuide) || GUIDE[0];
+  let html = '<h2>' + g.title + '</h2>';
+  html += '<div class="tag">' + g.tag + '</div>';
+  html += '<p><b style="color:var(--cyan)">AIM</b> &mdash; ' + g.aim + '</p>';
+  html += '<h3>APPARATUS</h3><ul>';
+  g.apparatus.forEach(a => html += '<li>' + a + '</li>');
+  html += '</ul><h3>METHOD</h3><ol>';
+  g.method.forEach(m => html += '<li>' + m + '</li>');
+  html += '</ol><h3>OBSERVATIONS</h3>';
+  g.obs.forEach(o => html += '<div class="obs"><b>' + o[0] + '</b><span>' + o[1] + '</span></div>');
+  html += '<h3>NOTES</h3>';
+  g.notes.forEach(n => html += '<div class="note">' + n + '</div>');
+  bookPage.innerHTML = html;
+  bookPage.scrollTop = 0;
+}
+
+document.getElementById('bookBtn').addEventListener('click', () => {
+  bookOverlay.classList.add('open');
+  buildBook();
+  AudioKit.page();
+});
+document.getElementById('bookClose').addEventListener('click', () => bookOverlay.classList.remove('open'));
+bookOverlay.addEventListener('click', e => { if (e.target === bookOverlay) bookOverlay.classList.remove('open'); });
+window.addEventListener('keydown', e => { if (e.key === 'Escape') bookOverlay.classList.remove('open'); });
+
+/* ============================================================
+   SOUND TOGGLE
+   ============================================================ */
+const sndBtn = document.getElementById('sndBtn');
+function safeGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function safeSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+
+let muted = safeGet('chemLabMuted') === '1';
+AudioKit.setMuted(muted);
+
+function updateSndBtn(){
+  sndBtn.textContent = muted ? 'SND \u00d7' : 'SND \u266a';
+  sndBtn.classList.toggle('off', muted);
+}
+updateSndBtn();
+
+sndBtn.addEventListener('click', () => {
+  muted = !muted;
+  AudioKit.setMuted(muted);
+  safeSet('chemLabMuted', muted ? '1' : '0');
+  updateSndBtn();
+  if (!muted) AudioKit.test();
+});
+
+/* ============================================================
+   RESET
+   ============================================================ */
+function resetAll(){
+  for (const it of Array.from(items.values())) it.el.remove();
+  items.clear();
+  messages.length = 0;
+  logEl.innerHTML = '';
+  setupAnnounced = false;
+  spawnCounter = 0;
+  hintEl.classList.remove('hide');
+  log('Bench cleared. Click or drag apparatus and reagents from the shelf.', 'info');
+  AudioKit.pop();
+}
+document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+function makeBookIcon(){
+  const s = 2;
+  const c = document.createElement('canvas');
+  c.width = 16 * s; c.height = 14 * s;
+  c.style.width = (16 * s) + 'px'; c.style.height = (14 * s) + 'px';
+  c.style.imageRendering = 'pixelated';
+  const ctx = c.getContext('2d');
+  const rows = SPRITES.book;
+  for (let y = 0; y < rows.length; y++){
+    for (let x = 0; x < rows[y].length; x++){
+      const col = PAL[rows[y][x]];
+      if (!col) continue;
+      ctx.fillStyle = col;
+      ctx.fillRect(x * s, y * s, s, s);
+    }
+  }
+  return c;
+}
+document.getElementById('bookBtn').appendChild(makeBookIcon());
+
+window.addEventListener('resize', () => {
+  for (const it of items.values()){
+    clampItem(it);
+    it.el.style.left = it.x + 'px';
+    it.el.style.top  = it.y + 'px';
+  }
+});
+
+buildShelf();
+buildBook();
+
+log('Welcome to Pixel Chem Lab.', 'ok');
+log('Click any shelf item to place it on the bench. Hit \u00d7 to remove it.', 'info');
+log('Light the burner under a flask or test tube to heat it up.', 'info');
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
